@@ -3,6 +3,7 @@ import re
 from collections.abc import AsyncIterator
 from contextlib import aclosing, nullcontext
 from datetime import date
+from heapq import nsmallest
 from time import perf_counter
 
 from .performance import MemorySampler
@@ -127,12 +128,13 @@ def quarantine_markers(text: str) -> tuple[str, bool]:
 
 def document_excerpt(text: str, query: str, budget: int) -> str:
     terms = set(re.findall(r"\w{3,}", query.casefold()))
-    segments = [text[i : i + 750] for i in range(0, len(text), 650)]
-    ranked = sorted(
+    segments = (text[i : i + 750] for i in range(0, len(text), 650))
+    ranked = nsmallest(
+        max(1, budget // 700),
         enumerate(segments),
         key=lambda pair: -len(terms.intersection(re.findall(r"\w{3,}", pair[1].casefold()))),
     )
-    selected = sorted(ranked[: max(1, budget // 700)])
+    selected = sorted(ranked)
     return "\n[…]\n".join(segment for _, segment in selected)[:budget]
 
 
