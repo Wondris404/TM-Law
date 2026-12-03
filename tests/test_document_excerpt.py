@@ -29,4 +29,6 @@ def test_document_excerpt_preserves_ranking_and_ties():
 def test_document_excerpt_preserves_boundary_cases():
     for text in ("", "a" * 649, "a" * 650, "a" * 651, "a" * 750, "a" * 751):
         for budget in (0, 1, 700, 1400, 10000):
-            assert document_excerpt(text, "slovo", budget) == reference_excerpt(text, "slovo", budget)
+            assert document_excerpt(text, "slovo", budget) == reference_excerpt(
+                text, "slovo", budget
+            )
