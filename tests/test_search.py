@@ -219,3 +219,38 @@ def test_article_boundaries_keep_ordinary_text_on_full_text_search(tmp_path):
         assert [hit["citation_id"] for hit in store.search(query, as_of=day)] == [citation]
     combined = store.search("9999/2099 Čl. IV; Článok 1", as_of=day, limit=2)
     assert [hit["citation_id"] for hit in combined] == ["bounds/roman", "bounds/prose"]
+
+
+def test_import_indexes_only_new_version_and_preserves_citations(tmp_path):
+    store = Store(tmp_path)
+    store.initialize()
+    old = version(
+        "existing",
+        9999,
+        2099,
+        date(2020, 1, 1),
+        date(2022, 1, 1),
+        [{"source_id": "p1", "text": "Testovacia značkovačka."}],
+    )
+    new = version(
+        "batch",
+        9998,
+        2099,
+        date(2022, 1, 1),
+        date(2025, 1, 1),
+        [
+            {"source_id": "p1", "text": "Nezávislá žetónovňa."},
+            {"source_id": "p2", "text": "Spoločná značkovačka."},
+        ],
+    )
+    assert store.import_version(old)[1]
+    digest, inserted = store.import_version(new)
+    assert inserted
+    assert store.import_version(new) == (digest, False)
+    assert {hit["citation_id"] for hit in store.search("znackovacka", include_fictional=True)} == {
+        "existing/p1",
+        "batch/p2",
+    }
+    assert [hit["citation_id"] for hit in store.search("zetonovna", include_fictional=True)] == [
+        "batch/p1"
+    ]

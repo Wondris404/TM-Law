@@ -235,10 +235,10 @@ class Store:
                     json.dumps(data, ensure_ascii=False),
                 ),
             )
-            for p in version.passages:
-                cursor = conn.execute(
-                    "INSERT INTO passage(version_id, source_id, section, paragraph, letter, text, norm_status) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            conn.executemany(
+                "INSERT INTO passage(version_id, source_id, section, paragraph, letter, text, norm_status) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
                     (
                         version.version_id,
                         p.source_id,
@@ -247,12 +247,15 @@ class Store:
                         p.letter,
                         p.text,
                         p.norm_status,
-                    ),
-                )
-                conn.execute(
-                    "INSERT INTO passage_fts(rowid, title, text) VALUES (?, ?, ?)",
-                    (cursor.lastrowid, version.title, p.text),
-                )
+                    )
+                    for p in version.passages
+                ),
+            )
+            conn.execute(
+                "INSERT INTO passage_fts(rowid, title, text) "
+                "SELECT id, ?, text FROM passage WHERE version_id=? ORDER BY id",
+                (version.title, version.version_id),
+            )
             if original:
                 self.link_original(conn, version)
         return digest, True
